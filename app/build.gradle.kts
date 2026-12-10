@@ -3,7 +3,11 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-dependencies {\n    implementation("androidx.core:core-ktx:1.15.0")\n}\n\nandroid {
+dependencies {
+    implementation("androidx.core:core-ktx:1.15.0")
+}
+
+android {
     namespace = "com.example.aicallingroom"
     compileSdk = 35
 
@@ -11,8 +15,8 @@ dependencies {\n    implementation("androidx.core:core-ktx:1.15.0")\n}\n\nandroi
         applicationId = "com.example.aicallingroom"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
     }
 
     compileOptions {
