@@ -13,7 +13,8 @@ This repository is **not** a fully autonomous cellular-call AI. Standard third-p
 - Provides a guarded, best-effort SIM/account match for a user-initiated test call.
 - Stores user-provided conversation examples locally in app preferences.
 - Includes a simple local rule-based reply placeholder.
-- Uses Android SpeechRecognizer and TextToSpeech only where the device provides them. Speech recognition may use a network service depending on the installed recognition provider/settings; it is not guaranteed offline.
+- Has an explicit Android on-device SpeechRecognizer path on API 31+ when the device reports it available; it fails closed instead of falling back to cloud speech.
+- Uses Android TextToSpeech where an installed voice is available; offline availability depends on the installed voice package.
 
 ## Build
 
@@ -41,3 +42,9 @@ The starter uses Android Gradle Plugin 8.7.3, Kotlin 2.0.21, and Java 17.
 ## License
 
 No license has been granted yet. All rights reserved unless the repository owner adds a license.
+
+## CI
+
+GitHub Actions runs a debug APK build on pushes and pull requests to `main`. Check the Actions tab for the build result. The repository does not yet include a Gradle wrapper; CI installs Gradle 8.9 directly.
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for module status, constraints, and the implementation roadmap.
