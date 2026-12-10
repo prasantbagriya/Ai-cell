@@ -9,6 +9,9 @@ import android.telephony.SubscriptionManager
 import android.content.Context
 import android.net.Uri
 import android.speech.SpeechRecognizer
+import android.speech.RecognizerIntent
+import android.speech.RecognitionListener
+import android.os.Build
 import android.speech.tts.TextToSpeech
 import android.view.ViewGroup
 import android.widget.Button
@@ -89,10 +92,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             }
         })
         add(Button(this).apply {
-            text = "Open speech recognition settings"
-            setOnClickListener {
-                startActivity(Intent(Settings.ACTION_VOICE_INPUT_SETTINGS))
-            }
+            text = "Listen using on-device speech recognition"
+            setOnClickListener { listenOnDevice() }
         })
 
         setContentView(root)
@@ -164,6 +165,45 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         } catch (e: Exception) {
             status.text = "Call request failed: ${e.message}"
         }
+    }
+
+
+    private fun listenOnDevice() {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.RECORD_AUDIO), requestCode + 1)
+            return
+        }
+        if (Build.VERSION.SDK_INT < 31 || !SpeechRecognizer.isOnDeviceRecognitionAvailable(this)) {
+            status.text = "This phone reports no Android on-device recognizer. No cloud fallback will be used."
+            return
+        }
+        val recognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(this)
+        recognizer.setRecognitionListener(object : RecognitionListener {
+            override fun onReadyForSpeech(params: Bundle?) { status.text = "Listening locally…" }
+            override fun onBeginningOfSpeech() {}
+            override fun onRmsChanged(rmsdB: Float) {}
+            override fun onBufferReceived(buffer: ByteArray?) {}
+            override fun onEndOfSpeech() { status.text = "Processing on device…" }
+            override fun onError(error: Int) {
+                status.text = "On-device speech recognition error: " + error
+                recognizer.destroy()
+            }
+            override fun onResults(results: Bundle?) {
+                val spoken = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
+                examplesInput.setText(spoken.orEmpty())
+                status.text = "Recognized locally: " + (spoken ?: "No speech detected")
+                recognizer.destroy()
+            }
+            override fun onPartialResults(partialResults: Bundle?) {}
+            override fun onEvent(eventType: Int, params: Bundle?) {}
+        })
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hi-IN")
+            putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+        }
+        status.text = "Starting on-device Hindi recognition…"
+        recognizer.startListening(intent)
     }
 
     private fun saveExample() {
